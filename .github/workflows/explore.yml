@@ -1,0 +1,28 @@
+name: explore
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: fetch samples
+        run: |
+          mkdir -p s
+          B=https://site.api.espn.com/apis
+          curl -sS "$B/site/v2/sports/soccer/eng.1/scoreboard?dates=20261205-20261206" -o s/sb_eng1.json
+          curl -sS "$B/site/v2/sports/soccer/eng.1/summary?event=401879213" -o s/sum_chelsea.json
+          curl -sS "$B/v2/sports/soccer/uefa.champions/standings" -o s/st_cl.json
+          curl -sS "$B/v2/sports/soccer/eng.1/standings" -o s/st_pl.json
+          for l in esp.1 ita.1 ger.1 fra.1 uefa.champions; do curl -sS "$B/site/v2/sports/soccer/$l/scoreboard?dates=20261205-20261206" -o s/sb_$l.json; done
+          ls -la s
+      - name: push samples branch
+        run: |
+          git config user.name "github-actions"
+          git config user.email "actions@users.noreply.github.com"
+          git checkout --orphan samples
+          git rm -rf -q . || true
+          git add s
+          git commit -q -m "samples"
+          git push -f origin samples
