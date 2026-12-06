@@ -68,6 +68,23 @@ h1{font:700 30px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;
 .tbl td:first-child{color:var(--mute);width:34px;font-weight:600}
 .tbl td:last-child{font-weight:700}
 .tbl tr.cut td{border-top:2px solid var(--mute)}
+#tbar{display:flex;flex-wrap:wrap;gap:8px}
+#tbar:not(:empty){margin:0 0 12px}
+.tblbtn{border:1px solid var(--lc,var(--line));background:var(--surface);border-radius:10px;padding:9px 14px;font-size:14px;font-weight:700;color:var(--ink)}
+.tblbtn[data-lg="PL"]{--lc:var(--PL)}.tblbtn[data-lg="LL"]{--lc:var(--LL)}.tblbtn[data-lg="SA"]{--lc:var(--SA)}.tblbtn[data-lg="BL"]{--lc:var(--BL)}.tblbtn[data-lg="L1"]{--lc:var(--L1)}.tblbtn[data-lg="CL"]{--lc:var(--CL)}
+.tn{cursor:pointer}
+.rk{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--line);font-size:15px}
+.rk:first-of-type{border-top:0}
+.rk b{font:700 24px/1 var(--display)}
+.rk small{display:block;color:var(--mute);font-size:12px}
+.tr{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px;cursor:pointer}
+.tr:first-child{border-top:0}
+.tr .d{color:var(--mute);font-size:12px;font-weight:600;line-height:1.2}
+.tr .o{font-weight:600}.tr .o small{color:var(--mute);font-weight:500;margin-left:4px}
+.tr .r{font-variant-numeric:tabular-nums;font-weight:700;text-align:right}
+.tr.nx{background:rgba(127,127,127,.12);margin:0 -12px;padding:10px 12px}
+.wdl{display:inline-block;width:20px;height:20px;line-height:20px;text-align:center;border-radius:5px;font-size:11px;font-weight:700;color:#fff;margin-right:6px}
+.wdl.W{background:#1f9d62}.wdl.D{background:#8a8f8c}.wdl.L{background:#d6262e}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;color:var(--mute)}
@@ -181,11 +198,11 @@ footer{margin-top:18px;font-size:12px;color:var(--mute);line-height:1.5}
     <div class="seg" role="group" aria-label="View">
       <button id="vDay" aria-pressed="true" type="button">Day</button>
       <button id="vMonth" aria-pressed="false" type="button">Month</button>
-      <button id="vTable" aria-pressed="false" type="button">Tables</button>
     </div>
   </header>
   <div class="search"><input id="q" type="search" placeholder="Search a team" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search for a team"><div id="sug"></div></div>
   <div class="chips" id="chips" role="group" aria-label="Filter by competition"></div>
+  <div id="tbar"></div>
   <main id="main"></main>
   <footer><b>Where to watch (US):</b> Premier League on NBC, NBCSN, USA Network and Peacock · La Liga on ESPN+ · Serie A on Paramount+ · Bundesliga on Fandango and USA Network (Spanish on Telemundo and Peacock) · Ligue 1 on beIN Sports · Champions League on Paramount+. Italic grey channels are the league default, because the per-game channel is not published yet.<br><br>Fixtures for the rest of the 2026–27 season come from the leagues' published calendars. Kickoff times show TBD until broadcasters pick games, and dates can still move. Win chances show only for games in the next few weeks. Per-game channels are not published far ahead, so those show the league default. Final scores are filled in by a scheduled refresh a few times a day, not live. <span id="upd"></span> Champions League knockout pairings are set after the league phase ends Jan 27.<br></footer>
 </div>
@@ -1414,7 +1431,7 @@ var FUT=[
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 
   var chipsEl=document.getElementById('chips'),mainEl=document.getElementById('main');
-  var vDay=document.getElementById('vDay'),vMonth=document.getElementById('vMonth'),vTable=document.getElementById('vTable');var STD=null;
+  var vDay=document.getElementById('vDay'),vMonth=document.getElementById('vMonth');var STD=null;
 
   function drawChips(){
     var any=ORDER.some(function(k){return st.f[k]});
@@ -1451,7 +1468,7 @@ var FUT=[
       right='<div class="sc"><div><span>'+m.g[0]+'</span></div><div><span>'+m.g[1]+'</span></div><small class="'+(live?'live':'')+'">'+(live?(m.st==='HT'?'Half time':m.st):'Final')+'</small></div>';
     }
     function gs(side){if(!m.gl)return '';var a=m.gl.filter(function(x){return x[1]===side}).map(function(x){return x[2]+' '+x[0]+"'"+(x[3]==='pen'?' (P)':x[3]==='og'?' (OG)':'')});return a.length?'<div class="gs">⚽ '+esc(a.join(', '))+'</div>':''}
-    return '<div class="m" role="button" tabindex="0" data-k="'+rk(m)+'" data-lg="'+m.lg+'">'+left+'<div class="tm"><div class="'+(fav===0?'fav':'')+'">'+esc(m.h)+'</div>'+gs('h')+'<div class="'+(fav===1?'fav':'')+'">'+esc(m.a)+'</div>'+gs('a')+'<div class="ch'+(dim?' dim':'')+'">'+esc(c)+'</div></div>'+right+'</div>';
+    return '<div class="m" role="button" tabindex="0" data-k="'+rk(m)+'" data-lg="'+m.lg+'">'+left+'<div class="tm"><div class="'+(fav===0?'fav':'')+'"><span class="tn" data-team="'+esc(m.h)+'">'+esc(m.h)+'</span></div>'+gs('h')+'<div class="'+(fav===1?'fav':'')+'"><span class="tn" data-team="'+esc(m.a)+'">'+esc(m.a)+'</span></div>'+gs('a')+'<div class="ch'+(dim?' dim':'')+'">'+esc(c)+'</div></div>'+right+'</div>';
   }
 
   function dayBlock(d){
@@ -1507,11 +1524,12 @@ var FUT=[
   function draw(){
     vDay.setAttribute('aria-pressed',st.view==='day');
     vMonth.setAttribute('aria-pressed',st.view==='month');
-    vTable.setAttribute('aria-pressed',st.view==='table');
     if(st.team){chipsEl.style.display='none';drawTeam();return}
-    if(st.view==='table'){chipsEl.style.display='none';drawTable();return}
+    var tb=document.getElementById('tbar');
+    if(st.view==='table'){chipsEl.style.display='none';tb.innerHTML='';drawTable();return}
     chipsEl.style.display='';
     drawChips();
+    tb.innerHTML=ORDER.filter(function(k){return st.f[k]}).map(function(k){return '<button class="tblbtn" type="button" data-lg="'+k+'" data-tbl="'+k+'">'+LG[k]+' table ›</button>'}).join('');
     st.view==='day'?drawDay():drawMonth();
   }
 
@@ -1532,11 +1550,53 @@ var FUT=[
     Object.keys(AL).forEach(function(k){if(nz(k).indexOf(q)===0&&TEAMS[AL[k]])add(AL[k])});
     return out.slice(0,8);
   }
+
+  document.getElementById('tbar').addEventListener('click',function(e){var b=e.target.closest('[data-tbl]');if(b){st.tl=b.getAttribute('data-tbl');st.view='table';draw();window.scrollTo(0,0)}});
+  function ord(n){var v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])}
+  function closeT(){var o=document.getElementById('tov');if(o)o.remove();document.body.style.overflow=document.getElementById('ov')?'hidden':''}
+  function openTeam(n){
+    if(!TEAMS[n])return;closeM();closeT();
+    var lgs=ORDER.filter(function(k){return TEAMS[n][k]});
+    var h='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(n)+'"><div class="sh-top"><span>'+lgs.map(function(k){return '<b style="--lc:var(--'+k+')">'+LG[k]+'</b>'}).join(' · ')+'</span><button class="sh-x" type="button" id="tx">Close</button></div><div class="sh-sc" style="grid-template-columns:1fr"><div class="n" style="font-size:30px">'+esc(n)+'</div></div><div style="height:10px"></div>';
+    // ranking
+    var rkh='';
+    lgs.forEach(function(k){
+      var rows=STD&&STD.t&&STD.t[k],r=null;if(rows)rows.forEach(function(x){if(x[1]===n)r=x});
+      if(!r)return;
+      var p=r[2]+r[3]+r[4];
+      rkh+='<div class="rk"><div>'+LG[k]+'<small>'+p+' played · '+r[2]+'W '+r[3]+'D '+r[4]+'L · '+(p?(r[5]/p).toFixed(2):'0.00')+' pts per game</small></div><div style="text-align:right"><b>'+ord(r[0])+'</b><small>'+r[5]+' pts</small></div></div>';
+    });
+    if(rkh)h+='<div class="sec"><h3>League ranking</h3>'+rkh+'</div>';
+    // schedule
+    var list=M.filter(function(m){return m.h===n||m.a===n});
+    var done=list.filter(function(m){return m.g&&m.st==='FT'}),form='';
+    done.slice(-5).forEach(function(m){var home=m.h===n,f=home?m.g[0]:m.g[1],a=home?m.g[1]:m.g[0];form+='<span class="wdl '+(f>a?'W':f<a?'L':'D')+'">'+(f>a?'W':f<a?'L':'D')+'</span>'});
+    if(form)h+='<div class="sec"><h3>Recent results</h3><div>'+form+'</div></div>';
+    var marked=false,rowsH='';
+    list.forEach(function(m){
+      var home=m.h===n,opp=home?m.a:m.h,fin=m.g&&m.st==='FT',live=m.g&&!fin;
+      var up=!fin,nx=up&&!marked;if(nx)marked=true;
+      var r;
+      if(fin){var f=home?m.g[0]:m.g[1],a=home?m.g[1]:m.g[0];r='<span class="wdl '+(f>a?'W':f<a?'L':'D')+'" style="margin:0 6px 0 0">'+(f>a?'W':f<a?'L':'D')+'</span>'+f+'–'+a}
+      else if(live)r='<span style="color:var(--live)">'+m.g[0]+'–'+m.g[1]+' · '+esc(m.st)+'</span>';
+      else r=time12(m.t);
+      rowsH+='<div class="tr'+(nx?' nx':'')+'"'+(nx?' id="tnext"':'')+' data-k="'+rk(m)+'"><div class="d">'+fmt(m.d,{weekday:'short',month:'short',day:'numeric'})+'</div><div class="o">'+(home?'vs ':'at ')+esc(opp)+'<small>'+m.lg+'</small></div><div class="r">'+r+'</div></div>';
+    });
+    h+='<div class="sec"><h3>Schedule · '+list.length+' matches · Central Time</h3>'+rowsH+'</div></div>';
+    var o=document.createElement('div');o.className='ov';o.id='tov';o.innerHTML=h;
+    document.body.appendChild(o);document.body.style.overflow='hidden';
+    o.addEventListener('click',function(e){
+      if(e.target===o||e.target.id==='tx'){closeT();return}
+      var r=e.target.closest('.tr[data-k]');if(r)openM(r.getAttribute('data-k'));
+    });
+    var nxEl=document.getElementById('tnext'),sh=o.querySelector('.sheet');
+    if(nxEl&&sh)sh.scrollTop=Math.max(0,nxEl.offsetTop-sh.clientHeight/3);
+  }
   function drawSug(){
     var r=findTeams(qEl.value);
     sugEl.innerHTML=r.map(function(n){return '<button type="button" data-team="'+esc(n)+'">'+esc(n)+'<small>'+ORDER.filter(function(k){return TEAMS[n][k]}).map(function(k){return k}).join(' · ')+'</small></button>'}).join('');
   }
-  function pickTeam(n){st.team=n;qEl.value=n;sugEl.innerHTML='';qEl.blur();draw();window.scrollTo(0,0);var u=mainEl.querySelector('[data-next]');if(u){var y=u.getBoundingClientRect().top+window.scrollY-90;if(y>0)window.scrollTo(0,y)}}
+  function pickTeam(n){qEl.value='';sugEl.innerHTML='';qEl.blur();openTeam(n)}
   function clearTeam(){st.team=null;qEl.value='';sugEl.innerHTML='';draw()}
   function drawTeam(){
     var n=st.team,list=M.filter(function(m){return m.h===n||m.a===n});
@@ -1575,10 +1635,8 @@ var FUT=[
     mainEl.innerHTML=h;
   }
   function loadStd(){fetch('standings.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){if(v&&v.t){STD=v;if(st.view==='table')draw()}}).catch(function(){})}
-  vTable.onclick=function(){st.team=null;qEl.value='';st.view='table';draw()};
   mainEl.addEventListener('click',function(e){
     var t=e.target.closest('[data-tl]');if(t){st.tl=t.getAttribute('data-tl');draw();return}
-    var c=e.target.closest('td[data-team]');if(c){st.view='day';pickTeam(c.getAttribute('data-team'))}
   });
   vDay.onclick=function(){st.team=null;qEl.value='';st.view='day';draw()};
   vMonth.onclick=function(){st.team=null;qEl.value='';st.view='month';var p=st.sel.split('-');st.y=+p[0];st.m=+p[1];draw()};
@@ -1641,6 +1699,7 @@ var FUT=[
   document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM();if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('m')&&e.target.getAttribute('data-k')){e.preventDefault();openM(e.target.getAttribute('data-k'))}});
 
   mainEl.onclick=function(e){
+    var tt=e.target.closest('[data-team]');if(tt){openTeam(tt.getAttribute('data-team'));return}
     var mk=e.target.closest('.m[data-k]');if(mk){openM(mk.getAttribute('data-k'));return}
     var n=e.target.closest('[data-nav]');
     if(n){st.m+=+n.getAttribute('data-nav');if(st.m<1){st.m=12;st.y--}if(st.m>12){st.m=1;st.y++}draw();return}
