@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tennis Weeks</title>
+<meta name="theme-color" content="#0b0d10">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Tennis">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@400;500;600&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<style>
+/* Same system as Euro Matchdays: one narrow column, view switch, filter chips, then a date strip (day), month grid or season list. The unit is a tournament, not a match. */
+:root{
+  --bg:#f2f5f3;--surface:#ffffff;--ink:#101815;--mute:#5b6a64;--line:#dce3df;--accent:#101815;--on-accent:#ffffff;--live:#d6262e;--today:#0b7a4b;
+  --ATP:#1f6fb5;--WTA:#8a3fa0;--GS:#a87a00;--T1000:#d4511a;--T500:#0e8c9c;
+  --display:'Barlow Condensed','Arial Narrow',sans-serif;--body:'Barlow',system-ui,-apple-system,'Segoe UI',sans-serif;
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#0d1210;--surface:#161d1a;--ink:#eef2f0;--mute:#94a39c;--line:#27312d;--accent:#eef2f0;--on-accent:#0d1210;--live:#ff6b72;--today:#4fd69a;
+  --ATP:#6bb2f0;--WTA:#d394ec;--GS:#e8b923;--T1000:#ff9a6b;--T500:#4fd0e0;color-scheme:dark;}}
+:root[data-theme="dark"]{
+  --bg:#0d1210;--surface:#161d1a;--ink:#eef2f0;--mute:#94a39c;--line:#27312d;--accent:#eef2f0;--on-accent:#0d1210;--live:#ff6b72;--today:#4fd69a;
+  --ATP:#6bb2f0;--WTA:#d394ec;--GS:#e8b923;--T1000:#ff9a6b;--T500:#4fd0e0;color-scheme:dark;}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:400 16px/1.4 var(--body);-webkit-text-size-adjust:100%}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:inherit}
+.app{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin-bottom:14px}
+h1{font:700 30px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;margin:0}
+.sub{color:var(--mute);font-size:13px;margin-top:4px}
+.seg{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg button{padding:7px 11px;border-radius:7px;font-weight:600;font-size:14px;color:var(--mute)}
+.seg button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.search{position:relative;margin:0 0 12px}
+.search input{width:100%;font:500 16px/1.2 var(--body);color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:11px 14px;-webkit-appearance:none;appearance:none}
+.search input::placeholder{color:var(--mute)}
+.search input:focus{outline:2px solid var(--accent);outline-offset:1px}
+#sug{position:absolute;left:0;right:0;top:calc(100% + 4px);z-index:20;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+#sug:empty{display:none}
+#sug button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;text-align:left;padding:12px 14px;font-size:16px;font-weight:600;border-top:1px solid var(--line)}
+#sug button:first-child{border-top:0}
+#sug small{color:var(--mute);font-weight:500;font-size:12px;white-space:nowrap}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;color:var(--mute)}
+.chip i{width:8px;height:8px;border-radius:50%;background:var(--lc,var(--mute));display:block}
+.chip[aria-pressed="true"]{color:var(--ink);border-color:var(--lc,var(--accent));box-shadow:inset 0 0 0 1px var(--lc,var(--accent))}
+.chip:disabled{opacity:.35;cursor:default}
+.chips .gap{flex:none;width:1px;background:var(--line);margin:4px 2px}
+.strip{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 14px;padding:0 16px 4px;scroll-snap-type:x proximity;scrollbar-width:none}
+.strip::-webkit-scrollbar{display:none}
+.dchip{flex:none;width:52px;padding:8px 0 7px;border-radius:12px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;gap:1px;scroll-snap-align:center}
+.dchip small{font-size:11px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:600}
+.dchip b{font:700 22px/1.1 var(--display)}
+.dchip em{font-style:normal;font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums}
+.dchip.mo{width:auto;padding:8px 8px 7px;justify-content:center;background:transparent;border-color:transparent}
+.dchip.mo b{font-size:16px;color:var(--mute);writing-mode:vertical-rl;transform:rotate(180deg);letter-spacing:.08em;text-transform:uppercase}
+.dchip.today b{color:var(--today)}
+.dchip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.dchip[aria-pressed="true"] small,.dchip[aria-pressed="true"] em,.dchip[aria-pressed="true"] b{color:var(--on-accent)}
+.mhead{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.mhead h2{font:700 24px/1 var(--display);letter-spacing:.03em;text-transform:uppercase;margin:0}
+.grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-bottom:16px}
+.wd{font-size:11px;color:var(--mute);text-align:center;text-transform:uppercase;letter-spacing:.06em;font-weight:600;padding:2px 0 4px}
+.cell{aspect-ratio:1/1.08;border-radius:10px;background:var(--surface);border:1px solid var(--line);display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:6px 2px 5px;min-width:0}
+.cell.blank{background:transparent;border-color:transparent}
+.cell b{font:700 18px/1 var(--display)}
+.cell .n{font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums;height:12px}
+.cell .dots{display:flex;gap:2px;height:6px}
+.cell .dots i{width:5px;height:5px;border-radius:50%;background:var(--lc);display:block}
+.cell.fin{box-shadow:inset 0 -3px 0 var(--GS)}
+.cell.today b{color:var(--today)}
+.cell.empty b{color:var(--mute);font-weight:600}
+.cell[aria-pressed="true"]{background:var(--accent);border-color:var(--accent)}
+.cell[aria-pressed="true"] b,.cell[aria-pressed="true"] .n{color:var(--on-accent)}
+.cell[aria-pressed="true"] .dots i{outline:1px solid var(--on-accent)}
+.dayhead{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:2px 0 8px}
+.dayhead h2{font:700 26px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.dayhead span{font-size:13px;color:var(--mute);white-space:nowrap}
+.dayhead .tag{color:var(--on-accent)}
+.tag{display:inline-block;font:600 11px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;color:var(--on-accent);background:var(--today);padding:3px 6px;border-radius:5px;margin-left:8px;vertical-align:3px}
+.list{background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden}
+.ghead{padding:9px 14px 0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--surface);border-top:1px solid var(--line)}
+.ghead:first-child{border-top:0}
+.ghead b{color:var(--today)}
+.e{display:grid;grid-template-columns:52px minmax(0,1fr) 104px;gap:10px;align-items:center;padding:11px 12px;border-top:1px solid var(--line);cursor:pointer}
+.e:first-child,.ghead + .e{border-top:0}
+.e:hover{background:color-mix(in srgb,var(--surface) 92%,var(--ink))}
+.e .k{display:flex;flex-direction:column;align-items:flex-start;gap:4px}
+.e .k b{font:700 17px/1 var(--display);letter-spacing:.03em;color:var(--tc)}
+.e .k u{text-decoration:none;font-size:10px;font-weight:700;letter-spacing:.08em;color:var(--lc)}
+.e .k u + u{margin-top:-3px}
+.e .nm{min-width:0}
+.e .nm div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.e .nm .t1{font-weight:600}
+.e .nm .t2{font-size:13px;color:var(--mute);margin-top:1px}
+.e .nm .t3{font-size:12px;font-weight:500;color:var(--lc);margin-top:3px}
+.e .nm .t3.dim{color:var(--mute);font-style:italic}
+.e .nm .ch{font-size:12px;color:var(--ink);margin-top:3px;white-space:normal}
+.e .st{text-align:right;display:flex;flex-direction:column;align-items:flex-end;gap:3px}
+.e .st b{font:700 17px/1.05 var(--display);letter-spacing:.02em;text-transform:uppercase}
+.e .st b.fin{color:var(--GS)}
+.e .st small{font-size:11px;color:var(--mute);font-variant-numeric:tabular-nums;line-height:1.25}
+.e .st .bar{width:100%;height:4px;border-radius:2px;background:var(--line);overflow:hidden}
+.e .st .bar i{display:block;height:100%;background:var(--tc)}
+.empty-msg{padding:28px 16px;text-align:center;color:var(--mute);font-size:14px}
+.note{font-size:12px;color:var(--mute);line-height:1.5;margin:0 0 16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+.legend{display:flex;gap:6px 12px;flex-wrap:wrap;margin:0 0 14px;font-size:12px;color:var(--mute)}
+.legend span{display:flex;align-items:center;gap:5px}
+.legend i{width:7px;height:7px;border-radius:50%;background:var(--lc);display:block}
+.legend i.bar{width:14px;height:3px;border-radius:2px;background:var(--GS)}
+.thead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}
+.thead h2{font:700 28px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.thead button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600;flex:none}
+footer{margin-top:18px;font-size:12px;color:var(--mute);line-height:1.5}
+[data-tr=ATP]{--lc:var(--ATP)}[data-tr=WTA]{--lc:var(--WTA)}[data-tr=GS]{--lc:var(--GS)}
+[data-ti=GS]{--tc:var(--GS)}[data-ti="1000"]{--tc:var(--T1000)}[data-ti="500"]{--tc:var(--T500)}
+@media (max-width:380px){.e{grid-template-columns:46px minmax(0,1fr) 92px;gap:8px;padding:10px}.seg button{padding:7px 8px}}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--bg);width:100%;max-width:640px;max-height:88vh;overflow-y:auto;border-radius:18px 18px 0 0;padding:16px 16px 28px;-webkit-overflow-scrolling:touch}
+.sh-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;font-size:12px;color:var(--mute);font-weight:600;letter-spacing:.05em;text-transform:uppercase}
+.sh-top b{color:var(--tc)}
+.sh-x{padding:4px 10px;border:1px solid var(--line);border-radius:999px;background:var(--surface);font-size:13px;color:var(--ink);text-transform:none;letter-spacing:0}
+.sh-h{font:700 34px/1 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:4px 0 4px}
+.sh-st{font-size:14px;color:var(--mute);margin-bottom:14px}
+.sec{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:10px}
+.sec h3{margin:0 0 6px;font:700 14px/1 var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.kv{display:grid;grid-template-columns:110px 1fr;gap:6px 10px;font-size:14px}
+.kv span:nth-child(odd){color:var(--mute)}
+.dd{display:grid;grid-template-columns:88px 1fr auto;gap:8px;padding:6px 0;font-size:14px;border-top:1px solid var(--line);align-items:baseline}
+.dd:first-of-type{border-top:0}
+.dd span:first-child{color:var(--mute);font-variant-numeric:tabular-nums}
+.dd span:last-child{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}
+.dd.now span{color:var(--today);font-weight:600}
+.dd.fn span:nth-child(2){font-weight:600}
+.champ{display:grid;grid-template-columns:70px 1fr;gap:8px;padding:6px 0;font-size:14px;border-top:1px solid var(--line)}
+.champ:first-of-type{border-top:0}
+.champ span:first-child{color:var(--mute)}
+.champ small{display:block;color:var(--mute);font-size:12px}
+.sh-msg{color:var(--mute);font-size:13px;padding:6px 0}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <div>
+      <h1>Tennis Weeks</h1>
+      <div class="sub">ATP &amp; WTA · Slams, 1000s and 500s · Central Time</div>
+    </div>
+    <div class="seg" role="group" aria-label="View">
+      <button id="vDay" aria-pressed="true" type="button">Day</button>
+      <button id="vMonth" aria-pressed="false" type="button">Month</button>
+      <button id="vSeason" aria-pressed="false" type="button">Season</button>
+    </div>
+  </header>
+  <div class="search"><input id="q" type="search" placeholder="Search a tournament or city" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search for a tournament"><div id="sug"></div></div>
+  <div class="chips" id="chips" role="group" aria-label="Filter by tour and level"></div>
+  <main id="main"></main>
+  <footer><b>Where to watch (US):</b> Australian Open, Wimbledon and US Open on ESPN, ESPN2 and ESPN+ (Disney+) · Roland-Garros on TNT, truTV and HBO Max · ATP and WTA 1000s and 500s on Tennis Channel and Tennis Channel streaming. Channels are the usual rights holder for each event; per-court and per-session channels are not listed.<br><br>Dates are the main-draw dates from the 2027 ATP and WTA calendars (qualifying, which starts a few days earlier, is not shown). Some outlets list a few events a day earlier or later, so check close to the event. The round shown for each day is the usual pattern for that event, not the official order of play. "First ball" is the usual local start of the day session (11 AM) converted to Central Time. Champions are filled in by a scheduled refresh after each final. <span id="upd"></span><br><br>Not included: ATP and WTA 250s, the ATP and WTA Finals, United Cup, Davis Cup and Billie Jean King Cup. · <a href="../">Euro Matchdays</a></footer>
+</div>
+<script>
+(function(){
+  // Tour: ATP, WTA, or GS (both). Tier: GS, 1000, 500.
+  // [id, tour, tier, name, city, country, surface, start, end, IANA time zone, US channel]
+  var TV_TC='Tennis Channel',TV_ESPN='ESPN · ESPN+';
+  var T=[
+  ['bri-w','WTA','500','Brisbane International','Brisbane','Australia','Hard','2027-01-03','2027-01-10','Australia/Brisbane',TV_TC],
+  ['ade-w','WTA','500','Adelaide International','Adelaide','Australia','Hard','2027-01-11','2027-01-16','Australia/Adelaide',TV_TC],
+  ['ao','GS','GS','Australian Open','Melbourne','Australia','Hard','2027-01-17','2027-01-31','Australia/Melbourne',TV_ESPN],
+  ['abu-w','WTA','500','Abu Dhabi Open','Abu Dhabi','UAE','Hard','2027-01-31','2027-02-06','Asia/Dubai',TV_TC],
+  ['doh-w','WTA','1000','Qatar Open','Doha','Qatar','Hard','2027-02-07','2027-02-13','Asia/Qatar',TV_TC],
+  ['rot','ATP','500','Rotterdam Open','Rotterdam','Netherlands','Indoor hard','2027-02-08','2027-02-14','Europe/Amsterdam',TV_TC],
+  ['dal','ATP','500','Dallas Open','Dallas','USA','Indoor hard','2027-02-08','2027-02-14','America/Chicago',TV_TC],
+  ['dub-w','WTA','1000','Dubai Championships','Dubai','UAE','Hard','2027-02-14','2027-02-20','Asia/Dubai',TV_TC],
+  ['doh','ATP','500','Qatar Open','Doha','Qatar','Hard','2027-02-15','2027-02-20','Asia/Qatar',TV_TC],
+  ['rio','ATP','500','Rio Open','Rio de Janeiro','Brazil','Clay','2027-02-15','2027-02-21','America/Sao_Paulo',TV_TC],
+  ['dub','ATP','500','Dubai Championships','Dubai','UAE','Hard','2027-02-22','2027-02-27','Asia/Dubai',TV_TC],
+  ['aca','ATP','500','Mexican Open','Acapulco','Mexico','Hard','2027-02-22','2027-02-27','America/Mexico_City',TV_TC],
+  ['mer-w','WTA','500','Mérida Open','Mérida','Mexico','Hard','2027-02-22','2027-02-28','America/Merida',TV_TC],
+  ['iw','ATP','1000','Indian Wells','Indian Wells','USA','Hard','2027-03-03','2027-03-14','America/Los_Angeles',TV_TC],
+  ['iw-w','WTA','1000','Indian Wells','Indian Wells','USA','Hard','2027-03-03','2027-03-14','America/Los_Angeles',TV_TC],
+  ['mia-w','WTA','1000','Miami Open','Miami','USA','Hard','2027-03-16','2027-03-27','America/New_York',TV_TC],
+  ['mia','ATP','1000','Miami Open','Miami','USA','Hard','2027-03-17','2027-03-28','America/New_York',TV_TC],
+  ['cha-w','WTA','500','Charleston Open','Charleston','USA','Green clay','2027-03-29','2027-04-04','America/New_York',TV_TC],
+  ['mc','ATP','1000','Monte-Carlo Masters','Monte Carlo','Monaco','Clay','2027-04-04','2027-04-11','Europe/Monaco',TV_TC],
+  ['lin-w','WTA','500','Upper Austria Ladies','Linz','Austria','Indoor clay','2027-04-05','2027-04-11','Europe/Vienna',TV_TC],
+  ['bar','ATP','500','Barcelona Open','Barcelona','Spain','Clay','2027-04-12','2027-04-18','Europe/Madrid',TV_TC],
+  ['mun','ATP','500','BMW Open','Munich','Germany','Clay','2027-04-12','2027-04-18','Europe/Berlin',TV_TC],
+  ['stu-w','WTA','500','Porsche Grand Prix','Stuttgart','Germany','Indoor clay','2027-04-12','2027-04-18','Europe/Berlin',TV_TC],
+  ['mad-w','WTA','1000','Madrid Open','Madrid','Spain','Clay','2027-04-20','2027-05-02','Europe/Madrid',TV_TC],
+  ['mad','ATP','1000','Madrid Open','Madrid','Spain','Clay','2027-04-21','2027-05-02','Europe/Madrid',TV_TC],
+  ['rom-w','WTA','1000','Italian Open','Rome','Italy','Clay','2027-05-04','2027-05-16','Europe/Rome',TV_TC],
+  ['rom','ATP','1000','Italian Open','Rome','Italy','Clay','2027-05-05','2027-05-16','Europe/Rome',TV_TC],
+  ['ham','ATP','500','Hamburg Open','Hamburg','Germany','Clay','2027-05-16','2027-05-22','Europe/Berlin',TV_TC],
+  ['str-w','WTA','500','Strasbourg Open','Strasbourg','France','Clay','2027-05-16','2027-05-22','Europe/Paris',TV_TC],
+  ['rg','GS','GS','Roland-Garros','Paris','France','Clay','2027-05-23','2027-06-06','Europe/Paris','TNT · truTV · HBO Max'],
+  ['que-w','WTA','500','Queen\'s Club','London','UK','Grass','2027-06-07','2027-06-13','Europe/London',TV_TC],
+  ['hal','ATP','500','Halle Open','Halle','Germany','Grass','2027-06-14','2027-06-20','Europe/Berlin',TV_TC],
+  ['que','ATP','500','Queen\'s Club','London','UK','Grass','2027-06-14','2027-06-20','Europe/London',TV_TC],
+  ['ber-w','WTA','500','Berlin Open','Berlin','Germany','Grass','2027-06-14','2027-06-20','Europe/Berlin',TV_TC],
+  ['bad-w','WTA','500','Bad Homburg Open','Bad Homburg','Germany','Grass','2027-06-21','2027-06-27','Europe/Berlin',TV_TC],
+  ['wim','GS','GS','Wimbledon','London','UK','Grass','2027-06-28','2027-07-11','Europe/London',TV_ESPN],
+  ['was','ATP','500','Washington Open','Washington','USA','Hard','2027-07-26','2027-08-01','America/New_York',TV_TC],
+  ['was-w','WTA','500','Washington Open','Washington','USA','Hard','2027-07-26','2027-08-01','America/New_York',TV_TC],
+  ['can','ATP','1000','Canadian Open','Toronto','Canada','Hard','2027-08-01','2027-08-12','America/Toronto',TV_TC],
+  ['can-w','WTA','1000','Canadian Open','Montreal','Canada','Hard','2027-08-01','2027-08-12','America/Toronto',TV_TC],
+  ['cin','ATP','1000','Cincinnati Open','Cincinnati','USA','Hard','2027-08-12','2027-08-23','America/New_York',TV_TC],
+  ['cin-w','WTA','1000','Cincinnati Open','Cincinnati','USA','Hard','2027-08-12','2027-08-22','America/New_York',TV_TC],
+  ['mon-w','WTA','500','Monterrey Open','Monterrey','Mexico','Hard','2027-08-22','2027-08-28','America/Monterrey',TV_TC],
+  ['uso','GS','GS','US Open','New York','USA','Hard','2027-08-29','2027-09-12','America/New_York',TV_ESPN],
+  ['gua-w','WTA','500','Guadalajara Open','Guadalajara','Mexico','Hard','2027-09-12','2027-09-18','America/Mexico_City',TV_TC],
+  ['sin-w','WTA','500','Singapore Open','Singapore','Singapore','Indoor hard','2027-09-20','2027-09-26','Asia/Singapore',TV_TC],
+  ['bei','ATP','500','China Open','Beijing','China','Hard','2027-09-29','2027-10-05','Asia/Shanghai',TV_TC],
+  ['tok','ATP','500','Japan Open','Tokyo','Japan','Hard','2027-09-29','2027-10-05','Asia/Tokyo',TV_TC],
+  ['bei-w','WTA','1000','China Open','Beijing','China','Hard','2027-09-29','2027-10-10','Asia/Shanghai',TV_TC],
+  ['sha','ATP','1000','Shanghai Masters','Shanghai','China','Hard','2027-10-06','2027-10-17','Asia/Shanghai',TV_TC],
+  ['wuh-w','WTA','1000','Wuhan Open','Wuhan','China','Hard','2027-10-11','2027-10-17','Asia/Shanghai',TV_TC],
+  ['nin-w','WTA','500','Ningbo Open','Ningbo','China','Hard','2027-10-18','2027-10-24','Asia/Shanghai',TV_TC],
+  ['tok-w','WTA','500','Pan Pacific Open','Tokyo','Japan','Hard','2027-10-25','2027-10-31','Asia/Tokyo',TV_TC],
+  ['bas','ATP','500','Swiss Indoors','Basel','Switzerland','Indoor hard','2027-10-25','2027-10-31','Europe/Zurich',TV_TC],
+  ['vie','ATP','500','Erste Bank Open','Vienna','Austria','Indoor hard','2027-10-25','2027-10-31','Europe/Vienna',TV_TC],
+  ['par','ATP','1000','Paris Masters','Paris','France','Indoor hard','2027-11-01','2027-11-07','Europe/Paris',TV_TC]
+  ];
+  var TIER={GS:'Grand Slam','1000':'1000','500':'500'};
+  var TIERLONG={GS:'Grand Slam','1000':{ATP:'Masters 1000',WTA:'WTA 1000'},'500':{ATP:'ATP 500',WTA:'WTA 500'}};
+  var TIERS=['GS','1000','500'],TOURS=['ATP','WTA'];
+  var E=T.map(function(r){return {id:r[0],tr:r[1],ti:r[2],n:r[3],c:r[4],co:r[5],sf:r[6],s:r[7],e:r[8],tz:r[9],tv:r[10]}});
+  E.sort(function(a,b){return a.s<b.s?-1:a.s>b.s?1:TIERS.indexOf(a.ti)-TIERS.indexOf(b.ti)||(a.tr<b.tr?-1:1)});
+  var MIN='2027-01-01',MAXD='2027-11-07';
+  var RES={};
+
+  function utc(s){var p=s.split('-');return new Date(Date.UTC(+p[0],+p[1]-1,+p[2]))}
+  function iso(y,m,d){return y+'-'+(m<10?'0':'')+m+'-'+(d<10?'0':'')+d}
+  function isoD(d){return iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate())}
+  function addD(s,n){var d=utc(s);d.setUTCDate(d.getUTCDate()+n);return isoD(d)}
+  function diff(a,b){return Math.round((utc(b)-utc(a))/864e5)}
+  function fmt(s,o){return utc(s).toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},o))}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;')}
+  function range(t){var a=utc(t.s),b=utc(t.e),sm=a.getUTCMonth()===b.getUTCMonth();return fmt(t.s,{month:'short',day:'numeric'})+'–'+(sm?b.getUTCDate():fmt(t.e,{month:'short',day:'numeric'}))}
+  function tierName(t){return t.ti==='GS'?'Grand Slam':TIERLONG[t.ti][t.tr]}
+  function tourName(t){return t.tr==='GS'?'ATP · WTA':t.tr}
+
+  var todayCT=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date());
+  var FIRST=E[0].s;
+  var st={view:'day',sel:(todayCT>=MIN&&todayCT<=MAXD)?todayCT:FIRST,y:2027,m:1,f:{}};
+  if(todayCT>=MIN&&todayCT<=MAXD){st.y=+todayCT.slice(0,4);st.m=+todayCT.slice(5,7)}
+
+  // Local wall-clock time at a venue -> Central Time label.
+  var dtfCache={};
+  function offsetMin(tz,ms){
+    var f=dtfCache[tz]||(dtfCache[tz]=new Intl.DateTimeFormat('en-US',{timeZone:tz,hourCycle:'h23',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}));
+    var p={};f.formatToParts(new Date(ms)).forEach(function(x){p[x.type]=x.value});
+    return (Date.UTC(+p.year,+p.month-1,+p.day,+p.hour%24,+p.minute)-ms)/6e4;
+  }
+  function firstBall(t,d){
+    var q=d.split('-'),guess=Date.UTC(+q[0],+q[1]-1,+q[2],11,0);
+    var ms=guess-offsetMin(t.tz,guess)*6e4;ms=guess-offsetMin(t.tz,ms)*6e4;
+    var ct=new Intl.DateTimeFormat('en-CA',{timeZone:'America/Chicago'}).format(new Date(ms));
+    var tm=new Date(ms).toLocaleTimeString('en-US',{timeZone:'America/Chicago',hour:'numeric',minute:'2-digit'});
+    var dd=diff(d,ct);
+    return tm+(dd<0?' night before':dd>0?' next day':'');
+  }
+
+  // Usual round on each day of the event (approximate).
+  function stage(t,d){
+    var i=diff(t.s,d)+1,n=diff(t.s,t.e)+1;
+    if(i<1||i>n)return null;
+    if(t.ti==='GS'){
+      if(i===n)return {k:"Men's final",f:1};
+      if(i===n-1)return {k:"Women's final",f:1};
+      if(i>=n-3)return {k:'Semifinals'};
+      if(i>=n-5)return {k:'Quarterfinals'};
+      // 15-day Slams start on Sunday, so round 1 takes three days; Wimbledon (14 days) takes two.
+      var j=i-(n>=15?1:0);
+      return {k:j<=2?'Round 1':j<=4?'Round 2':j<=6?'Round 3':'Round 4'};
+    }
+    if(i===n)return {k:'Final',f:1};
+    if(i===n-1)return {k:'Semifinals'};
+    if(i===n-2&&n>=6)return {k:'Quarterfinals'};
+    if(i===1)return {k:'Round 1'};
+    return {k:'Day '+i};
+  }
+
+  function active(t){
+    var tf=TOURS.some(function(k){return st.f[k]}),lf=TIERS.some(function(k){return st.f['t'+k]});
+    var okT=!tf||t.tr==='GS'||st.f[t.tr];
+    var okL=!lf||st.f['t'+t.ti];
+    return okT&&okL;
+  }
+  function onDay(d){return E.filter(function(t){return t.s<=d&&t.e>=d&&active(t)})}
+
+  var chipsEl=document.getElementById('chips'),mainEl=document.getElementById('main');
+  var vDay=document.getElementById('vDay'),vMonth=document.getElementById('vMonth'),vSeason=document.getElementById('vSeason');
+
+  function drawChips(){
+    var any=Object.keys(st.f).some(function(k){return st.f[k]});
+    var h='<button class="chip" type="button" data-f="all" aria-pressed="'+(!any)+'">All</button>';
+    TOURS.forEach(function(k){h+='<button class="chip" type="button" data-tr="'+k+'" data-f="'+k+'" aria-pressed="'+!!st.f[k]+'"><i></i>'+k+'</button>'});
+    h+='<span class="gap"></span>';
+    [['GS','Grand Slams'],['1000','1000s'],['500','500s']].forEach(function(x){h+='<button class="chip" type="button" data-ti="'+x[0]+'" style="--lc:var(--tc)" data-f="t'+x[0]+'" aria-pressed="'+!!st.f['t'+x[0]]+'"><i></i>'+x[1]+'</button>'});
+    chipsEl.innerHTML=h;
+  }
+
+  function champLine(t){
+    var r=RES[t.id];if(!r||!r.length)return '';
+    return '<div class="ch">🏆 '+r.map(function(x){return (x[0]?x[0]+': ':'')+esc(x[1])}).join(' · ')+'</div>';
+  }
+
+  // One tournament row. d = the day being shown (for round + first ball); null in season/search lists.
+  function row(t,d){
+    var tv=t.tv,dim=false;
+    var left='<div class="k"><b>'+(t.ti==='GS'?'SLAM':t.ti)+'</b>'+(t.tr==='GS'?'<u data-tr="ATP">ATP</u><u data-tr="WTA">WTA</u>':'<u>'+t.tr+'</u>')+'</div>';
+    var mid='<div class="nm"><div class="t1">'+esc(t.n)+'</div><div class="t2">'+esc(t.c)+' · '+esc(t.sf)+'</div><div class="t3'+(dim?' dim':'')+'">'+esc(tv)+'</div>'+champLine(t)+'</div>';
+    var right;
+    if(d){
+      var sg=stage(t,d),i=diff(t.s,d)+1,n=diff(t.s,t.e)+1;
+      right='<div class="st"><b class="'+(sg.f?'fin':'')+'">'+sg.k+'</b><small>Day '+i+' of '+n+'</small><span class="bar"><i style="width:'+Math.round(i/n*100)+'%"></i></span><small>First ball '+firstBall(t,d)+'</small></div>';
+    }else{
+      var past=t.e<todayCT,now=t.s<=todayCT&&t.e>=todayCT;
+      right='<div class="st"><b>'+range(t)+'</b><small>'+(now?'<span style="color:var(--today);font-weight:600">On now</span>':past?'Finished':(diff(t.s,t.e)+1)+' days')+'</small></div>';
+    }
+    return '<div class="e" role="button" tabindex="0" data-id="'+t.id+'" data-tr="'+t.tr+'" data-ti="'+t.ti+'">'+left+mid+right+'</div>';
+  }
+
+  function dayBlock(d){
+    var list=onDay(d),h='';
+    var fin=list.filter(function(t){return stage(t,d).f}).length;
+    h+='<div class="dayhead"><h2>'+fmt(d,{weekday:'long',month:'long',day:'numeric'})+(d===todayCT?'<span class="tag">Today</span>':'')+'</h2><span>'+list.length+' event'+(list.length===1?'':'s')+(fin?' · '+fin+' final'+(fin===1?'':'s'):'')+'</span></div>';
+    if(!list.length){
+      var nx=E.filter(function(t){return t.s>d&&active(t)})[0];
+      h+='<div class="list"><div class="empty-msg">No Slam, 1000 or 500 event on this day'+(Object.keys(st.f).some(function(k){return st.f[k]})?' with the current filter':'')+'.'+(nx?'<br>Next: <b>'+esc(nx.n)+'</b> ('+tourName(nx)+'), '+range(nx)+'.':'')+'</div></div>';
+      return h;
+    }
+    return h+'<div class="list">'+list.map(function(t){return row(t,d)}).join('')+'</div>';
+  }
+
+  function drawDay(){
+    var h='<div class="strip" id="strip">';
+    var d=utc(MIN),end=utc(MAXD);
+    while(d<=end){
+      var s=isoD(d);
+      if(d.getUTCDate()===1)h+='<div class="dchip mo" aria-hidden="true"><b>'+fmt(s,{month:'short'})+'</b></div>';
+      var n=onDay(s).length;
+      h+='<button class="dchip'+(s===todayCT?' today':'')+'" type="button" data-d="'+s+'" aria-pressed="'+(s===st.sel)+'" aria-label="'+fmt(s,{weekday:'long',month:'long',day:'numeric'})+', '+n+' events"><small>'+fmt(s,{weekday:'short'})+'</small><b>'+d.getUTCDate()+'</b><em>'+(n||'–')+'</em></button>';
+      d.setUTCDate(d.getUTCDate()+1);
+    }
+    h+='</div>';
+    if(todayCT<MIN)h+='<div class="note"><b>Off-season.</b> The 2027 season starts '+fmt(FIRST,{weekday:'long',month:'long',day:'numeric'})+'. The Australian Open main draw starts January 17.</div>';
+    h+=dayBlock(st.sel);
+    mainEl.innerHTML=h;
+    var b=mainEl.querySelector('.dchip[aria-pressed="true"]');
+    if(b){var s2=document.getElementById('strip');s2.scrollLeft=b.offsetLeft-s2.clientWidth/2+b.offsetWidth/2}
+  }
+
+  function drawMonth(){
+    var first=new Date(Date.UTC(st.y,st.m-1,1)),days=new Date(Date.UTC(st.y,st.m,0)).getUTCDate(),lead=first.getUTCDay();
+    var title=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'});
+    var pv=iso(st.m===1?st.y-1:st.y,st.m===1?12:st.m-1,1),nx=iso(st.m===12?st.y+1:st.y,st.m===12?1:st.m+1,1);
+    var h='<div class="mhead"><button class="chip" type="button" data-nav="-1" aria-label="Previous month"'+(pv.slice(0,7)<MIN.slice(0,7)?' disabled':'')+'>‹</button><h2>'+title+'</h2><button class="chip" type="button" data-nav="1" aria-label="Next month"'+(nx.slice(0,7)>MAXD.slice(0,7)?' disabled':'')+'>›</button></div>';
+    h+='<div class="grid">';
+    ['Su','Mo','Tu','We','Th','Fr','Sa'].forEach(function(w){h+='<div class="wd">'+w+'</div>'});
+    for(var i=0;i<lead;i++)h+='<div class="cell blank"></div>';
+    for(var d=1;d<=days;d++){
+      var s=iso(st.y,st.m,d),list=onDay(s),seen={},dots='',fin=false;
+      list.forEach(function(t){seen[t.ti]=1;if(stage(t,s).f)fin=true});
+      TIERS.forEach(function(k){if(seen[k])dots+='<i data-ti="'+k+'" style="background:var(--tc)"></i>'});
+      h+='<button class="cell'+(s===todayCT?' today':'')+(list.length?'':' empty')+(fin?' fin':'')+'" type="button" data-d="'+s+'" aria-pressed="'+(s===st.sel)+'" aria-label="'+fmt(s,{weekday:'long',month:'long',day:'numeric'})+', '+list.length+' events'+(fin?', finals day':'')+'"><b>'+d+'</b><span class="n">'+(list.length||'')+'</span><span class="dots">'+dots+'</span></button>';
+    }
+    h+='</div>';
+    h+='<div class="legend"><span data-ti="GS"><i style="background:var(--tc)"></i>Grand Slam</span><span data-ti="1000"><i style="background:var(--tc)"></i>1000</span><span data-ti="500"><i style="background:var(--tc)"></i>500</span><span><i class="bar"></i>Finals day</span></div>';
+    var mo=E.filter(function(t){return active(t)&&t.s.slice(0,7)<=s.slice(0,7)&&t.e.slice(0,7)>=s.slice(0,7)});
+    var sel=st.sel.slice(0,7)===s.slice(0,7)?st.sel:null;
+    if(sel)h+=dayBlock(sel);
+    else h+='<div class="dayhead"><h2>'+fmt(iso(st.y,st.m,1),{month:'long'})+'</h2><span>'+mo.length+' events</span></div><div class="list">'+(mo.length?mo.map(function(t){return row(t,null)}).join(''):'<div class="empty-msg">No events this month with the current filter.</div>')+'</div>';
+    mainEl.innerHTML=h;
+  }
+
+  function drawSeason(){
+    var list=E.filter(active),h='',cur='',marked=false;
+    h+='<div class="dayhead"><h2>2027 Season</h2><span>'+list.length+' events</span></div><div class="list">';
+    list.forEach(function(t){
+      var mk=t.s.slice(0,7);
+      var nx=!marked&&t.e>=todayCT;
+      if(mk!==cur||nx){
+        cur=mk;
+        h+='<div class="ghead"'+(nx?' data-next="1"':'')+'>'+fmt(t.s,{month:'long'})+(nx&&todayCT>=MIN?' · <b>Up next</b>':'')+'</div>';
+      }
+      if(nx)marked=true;
+      h+=row(t,null);
+    });
+    if(!list.length)h+='<div class="empty-msg">No events with the current filter.</div>';
+    mainEl.innerHTML=h+'</div>';
+  }
+
+  function draw(){
+    vDay.setAttribute('aria-pressed',st.view==='day'&&!st.pick);
+    vMonth.setAttribute('aria-pressed',st.view==='month'&&!st.pick);
+    vSeason.setAttribute('aria-pressed',st.view==='season'&&!st.pick);
+    if(st.pick){chipsEl.style.display='none';drawPick();return}
+    chipsEl.style.display='';
+    drawChips();
+    if(st.view==='day')drawDay();else if(st.view==='month')drawMonth();else drawSeason();
+  }
+
+  // Search: tournament name, city, country.
+  var qEl=document.getElementById('q'),sugEl=document.getElementById('sug');
+  var GROUPS={};E.forEach(function(t){var k=t.n+'|'+t.c;(GROUPS[k]=GROUPS[k]||[]).push(t)});
+  var GK=Object.keys(GROUPS);
+  var AL={'french open':'Roland-Garros|Paris','roland garros':'Roland-Garros|Paris','ao':'Australian Open|Melbourne','uso':'US Open|New York','queens':'Queen\'s Club|London','canada':'Canadian Open|Toronto','rogers cup':'Canadian Open|Toronto','national bank open':'Canadian Open|Toronto','montreal':'Canadian Open|Montreal','montreal wta':'Canadian Open|Montreal','bnp paribas':'Indian Wells|Indian Wells','monte carlo':'Monte-Carlo Masters|Monte Carlo','rolex paris':'Paris Masters|Paris','bercy':'Paris Masters|Paris','citi open':'Washington Open|Washington','dc':'Washington Open|Washington','abn amro':'Rotterdam Open|Rotterdam','internazionali':'Italian Open|Rome','mutua madrid':'Madrid Open|Madrid','pan pacific':'Pan Pacific Open|Tokyo','acapulco':'Mexican Open|Acapulco','merida':'Mérida Open|Mérida'};
+  function nz(x){return String(x).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim()}
+  function find(q){
+    q=nz(q);if(!q)return[];
+    var out=[],seen={};
+    function add(k){if(GROUPS[k]&&!seen[k]){seen[k]=1;out.push(k)}}
+    GK.forEach(function(k){var p=k.split('|');if(nz(p[0]).indexOf(q)===0||nz(p[1]).indexOf(q)===0)add(k)});
+    GK.forEach(function(k){var z=nz(k.replace('|',' ')+' '+GROUPS[k][0].co);if(z.indexOf(' '+q)>=0)add(k)});
+    Object.keys(AL).forEach(function(a){if(nz(a).indexOf(q)===0)add(AL[a])});
+    GK.forEach(function(k){if(nz(k.replace('|',' ')).indexOf(q)>0)add(k)});
+    return out.slice(0,8);
+  }
+  function drawSug(){
+    sugEl.innerHTML=find(qEl.value).map(function(k){var g=GROUPS[k],t=g[0];return '<button type="button" data-k="'+esc(k)+'">'+esc(t.n)+' <small>'+esc(t.c)+' · '+g.map(function(x){return tourName(x)}).join(' · ')+'</small></button>'}).join('');
+  }
+  function pick(k){st.pick=k;var t=GROUPS[k][0];qEl.value=t.n;sugEl.innerHTML='';qEl.blur();draw();window.scrollTo(0,0)}
+  function clearPick(){st.pick=null;qEl.value='';sugEl.innerHTML='';draw()}
+  function drawPick(){
+    var g=GROUPS[st.pick],t=g[0];
+    var h='<div class="thead"><h2>'+esc(t.n)+'</h2><button type="button" id="tclr">Back</button></div>';
+    h+='<div class="sub" style="margin:-4px 0 12px">'+esc(t.c)+', '+esc(t.co)+' · '+esc(t.sf)+' · tap for day-by-day</div><div class="list">'+g.map(function(x){return row(x,null)}).join('')+'</div>';
+    mainEl.innerHTML=h;
+  }
+  qEl.addEventListener('input',function(){if(!qEl.value&&st.pick){clearPick();return}drawSug()});
+  qEl.addEventListener('focus',function(){if(qEl.value&&!st.pick)drawSug()});
+  qEl.addEventListener('keydown',function(e){if(e.key==='Enter'){var r=find(qEl.value);if(r.length)pick(r[0])}});
+  sugEl.addEventListener('click',function(e){var b=e.target.closest('[data-k]');if(b)pick(b.getAttribute('data-k'))});
+  document.addEventListener('click',function(e){if(!e.target.closest('.search'))sugEl.innerHTML=''});
+
+  vDay.onclick=function(){st.pick=null;qEl.value='';st.view='day';draw()};
+  vMonth.onclick=function(){st.pick=null;qEl.value='';st.view='month';st.y=+st.sel.slice(0,4);st.m=+st.sel.slice(5,7);draw()};
+  vSeason.onclick=function(){st.pick=null;qEl.value='';st.view='season';draw();var u=mainEl.querySelector('[data-next]');if(u){var y=u.getBoundingClientRect().top+window.scrollY-90;if(y>0)window.scrollTo(0,y)}};
+  chipsEl.onclick=function(e){
+    var b=e.target.closest('[data-f]');if(!b)return;
+    var k=b.getAttribute('data-f');
+    if(k==='all')st.f={};else st.f[k]=!st.f[k];
+    draw();
+  };
+
+  // Detail sheet
+  function closeM(){var o=document.getElementById('ov');if(o)o.remove();document.body.style.overflow=''}
+  function openM(id){
+    var t=null;E.forEach(function(x){if(x.id===id)t=x});if(!t)return;closeM();
+    var n=diff(t.s,t.e)+1,days='';
+    for(var i=0;i<n;i++){
+      var d=addD(t.s,i),sg=stage(t,d);
+      days+='<div class="dd'+(d===todayCT?' now':'')+(sg.f?' fn':'')+'"><span>'+fmt(d,{weekday:'short',month:'short',day:'numeric'})+'</span><span>'+sg.k+'</span><span>'+firstBall(t,d)+'</span></div>';
+    }
+    var r=RES[t.id],ch='';
+    if(r&&r.length)ch='<div class="sec"><h3>Champions</h3>'+r.map(function(x){return '<div class="champ"><span>'+(x[0]||'Singles')+'</span><span>🏆 '+esc(x[1])+(x[2]?'<small>def. '+esc(x[2])+(x[3]?' · '+esc(x[3]):'')+'</small>':'')+'</span></div>'}).join('')+'</div>';
+    var o=document.createElement('div');o.className='ov';o.id='ov';
+    o.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(t.n)+'"><div class="sh-top" data-ti="'+t.ti+'"><b>'+tierName(t)+' · '+tourName(t)+'</b><button class="sh-x" type="button" id="shx">Close</button></div>'+
+      '<div class="sh-h">'+esc(t.n)+'</div><div class="sh-st">'+fmt(t.s,{weekday:'short',month:'long',day:'numeric'})+' – '+fmt(t.e,{weekday:'short',month:'long',day:'numeric'})+'</div>'+ch+
+      '<div class="sec"><h3>Event</h3><div class="kv"><span>Where</span><span>'+esc(t.c)+', '+esc(t.co)+'</span><span>Surface</span><span>'+esc(t.sf)+'</span><span>Tour</span><span>'+(t.tr==='GS'?'Men and women':t.tr==='ATP'?'Men (ATP)':'Women (WTA)')+'</span><span>Level</span><span>'+tierName(t)+'</span><span>US TV</span><span>'+esc(t.tv)+'</span><span>Length</span><span>'+n+' days (main draw)</span></div></div>'+
+      '<div class="sec"><h3>Day by day · first ball CT</h3>'+days+'<div class="sh-msg">Rounds are the usual pattern for this event; the official order of play is set the evening before.</div></div></div>';
+    document.body.appendChild(o);document.body.style.overflow='hidden';
+    o.addEventListener('click',function(e){if(e.target===o||e.target.id==='shx')closeM()});
+  }
+  document.addEventListener('keydown',function(e){if(e.key==='Escape')closeM();if((e.key==='Enter'||e.key===' ')&&e.target.classList&&e.target.classList.contains('e')){e.preventDefault();openM(e.target.getAttribute('data-id'))}});
+
+  mainEl.onclick=function(e){
+    if(e.target.closest('#tclr')){clearPick();return}
+    var r=e.target.closest('.e[data-id]');if(r){openM(r.getAttribute('data-id'));return}
+    var n=e.target.closest('[data-nav]');
+    if(n){st.m+=+n.getAttribute('data-nav');if(st.m<1){st.m=12;st.y--}if(st.m>12){st.m=1;st.y++}draw();return}
+    var c=e.target.closest('[data-d]');
+    if(c){st.sel=c.getAttribute('data-d');draw()}
+  };
+  draw();
+
+  // Champions: {"updated": ISO time, "w": {"<id>": [["Men"|"Women"|"", winner, runner-up, score], ...]}}
+  function loadRes(){
+    fetch('results.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){
+      if(!v||!v.w)return;
+      RES=v.w;draw();
+      var f=document.getElementById('upd');if(f&&v.updated)f.textContent='Champions updated '+new Date(v.updated).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT.';
+    }).catch(function(){});
+  }
+  loadRes();setInterval(loadRes,600000);
+})();
+</script>
+</body>
+</html>
