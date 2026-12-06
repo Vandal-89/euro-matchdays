@@ -53,6 +53,7 @@ h1{font:700 30px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;
 #sug small{color:var(--mute);font-weight:500;font-size:12px}
 .thead{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:2px 0 10px}
 .thead h2{font:700 28px/1.05 var(--display);text-transform:uppercase;letter-spacing:.02em;margin:0}
+.sh-x{font-size:20px;line-height:1;padding:6px 10px}
 .thead button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
 .tdate{padding:9px 14px 0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--surface)}
 .tdate b{color:var(--today)}
@@ -1552,12 +1553,13 @@ var FUT=[
   }
 
   document.getElementById('tbar').addEventListener('click',function(e){var b=e.target.closest('[data-tbl]');if(b){st.tl=b.getAttribute('data-tbl');st.view='table';draw();window.scrollTo(0,0)}});
+  mainEl.addEventListener('click',function(e){if(e.target.closest('#tblx')){st.view='day';draw()}});
   function ord(n){var v=n%100,x=['th','st','nd','rd'];return n+(x[(v-20)%10]||x[v]||x[0])}
   function closeT(){var o=document.getElementById('tov');if(o)o.remove();document.body.style.overflow=document.getElementById('ov')?'hidden':''}
   function openTeam(n){
     if(!TEAMS[n])return;closeM();closeT();
     var lgs=ORDER.filter(function(k){return TEAMS[n][k]});
-    var h='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(n)+'"><div class="sh-top"><span>'+lgs.map(function(k){return '<b style="--lc:var(--'+k+')">'+LG[k]+'</b>'}).join(' · ')+'</span><button class="sh-x" type="button" id="tx">Close</button></div><div class="sh-sc" style="grid-template-columns:1fr"><div class="n" style="font-size:30px">'+esc(n)+'</div></div><div style="height:10px"></div>';
+    var h='<div class="sheet" role="dialog" aria-modal="true" aria-label="'+esc(n)+'"><div class="sh-top"><span>'+lgs.map(function(k){return '<b style="--lc:var(--'+k+')">'+LG[k]+'</b>'}).join(' · ')+'</span><button class="sh-x" type="button" id="tx" aria-label="Close">✕</button></div><div class="sh-sc" style="grid-template-columns:1fr"><div class="n" style="font-size:30px">'+esc(n)+'</div></div><div style="height:10px"></div>';
     // ranking
     var rkh='';
     lgs.forEach(function(k){
@@ -1621,7 +1623,7 @@ var FUT=[
   // League tables
   st.tl='PL';
   function drawTable(){
-    var h='<div class="ttabs" role="group" aria-label="League">'+ORDER.map(function(k){return '<button class="chip" type="button" data-lg="'+k+'" data-tl="'+k+'" aria-pressed="'+(st.tl===k)+'"><i></i>'+LG[k]+'</button>'}).join('')+'</div>';
+    var h='<div class="thead"><h2>League table</h2><button type="button" id="tblx" aria-label="Close table">✕</button></div><div class="ttabs" role="group" aria-label="League">'+ORDER.map(function(k){return '<button class="chip" type="button" data-lg="'+k+'" data-tl="'+k+'" aria-pressed="'+(st.tl===k)+'"><i></i>'+LG[k]+'</button>'}).join('')+'</div>';
     var rows=STD&&STD.t&&STD.t[st.tl];
     if(!rows){mainEl.innerHTML=h+'<div class="list"><div class="empty-msg">Tables are not loaded yet.</div></div>';return}
     h+='<table class="tbl"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead><tbody>';
@@ -1682,7 +1684,7 @@ var FUT=[
     if(m.g){var live=m.st!=='FT';sc=m.g[0]+' – '+m.g[1];stx=live?(m.st==='HT'?'Half time':'Live · '+m.st):'Full time'}
     else{sc=time12(m.t);stx=fmt(m.d,{weekday:'long',month:'long',day:'numeric'})+' · '+c}
     var o=document.createElement('div');o.className='ov';o.id='ov';
-    o.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="Match details"><div class="sh-top" data-lg="'+m.lg+'" style="--lc:var(--'+m.lg+')"><b>'+LG[m.lg]+'</b><button class="sh-x" type="button" id="shx">Close</button></div><div class="sh-sc"><div class="n">'+esc(m.h)+'</div><div class="s">'+sc+'</div><div class="n">'+esc(m.a)+'</div></div><div class="sh-st'+(m.g&&m.st!=='FT'?' live':'')+'">'+stx+'</div><div id="shb"></div></div>';
+    o.innerHTML='<div class="sheet" role="dialog" aria-modal="true" aria-label="Match details"><div class="sh-top" data-lg="'+m.lg+'" style="--lc:var(--'+m.lg+')"><b>'+LG[m.lg]+'</b><button class="sh-x" type="button" id="shx" aria-label="Close">✕</button></div><div class="sh-sc"><div class="n">'+esc(m.h)+'</div><div class="s">'+sc+'</div><div class="n">'+esc(m.a)+'</div></div><div class="sh-st'+(m.g&&m.st!=='FT'?' live':'')+'">'+stx+'</div><div id="shb"></div></div>';
     document.body.appendChild(o);document.body.style.overflow='hidden';
     o.addEventListener('click',function(e){if(e.target===o||e.target.id==='shx')closeM()});
     var box=document.getElementById('shb');
