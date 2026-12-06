@@ -11,12 +11,13 @@ jobs:
         run: |
           mkdir -p s
           B=https://site.api.espn.com/apis
-          curl -sS "$B/site/v2/sports/soccer/eng.1/scoreboard?dates=20261205-20261206" -o s/sb_eng1.json
-          curl -sS "$B/site/v2/sports/soccer/eng.1/summary?event=401879213" -o s/sum_chelsea.json
-          curl -sS "$B/v2/sports/soccer/uefa.champions/standings" -o s/st_cl.json
-          curl -sS "$B/v2/sports/soccer/eng.1/standings" -o s/st_pl.json
-          for l in esp.1 ita.1 ger.1 fra.1 uefa.champions; do curl -sS "$B/site/v2/sports/soccer/$l/scoreboard?dates=20261205-20261206" -o s/sb_$l.json; done
-          ls -la s
+          for l in eng.1 esp.1 ita.1 ger.1 fra.1 uefa.champions; do
+            curl -sS --compressed "$B/v2/sports/soccer/$l/standings" -o s/st_$l.json
+            for d in 20261129 20261130 20261201 20261202 20261203 20261204 20261205 20261206 20261207; do
+              curl -sS --compressed "$B/site/v2/sports/soccer/$l/scoreboard?dates=$d" -o s/sb_${l}_$d.json
+            done
+          done
+          ls s | wc -l
       - name: push samples branch
         run: |
           git config user.name "github-actions"
