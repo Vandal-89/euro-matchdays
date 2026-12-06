@@ -56,6 +56,18 @@ h1{font:700 30px/1 var(--display);letter-spacing:.02em;text-transform:uppercase;
 .thead button{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:7px 14px;font-size:14px;font-weight:600}
 .tdate{padding:9px 14px 0;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);background:var(--surface)}
 .tdate b{color:var(--today)}
+.seg button{padding:7px 11px!important}
+.ttabs{display:flex;gap:6px;overflow-x:auto;margin:0 -16px 12px;padding:2px 16px;scrollbar-width:none}
+.ttabs::-webkit-scrollbar{display:none}
+.tbl{width:100%;border-collapse:collapse;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-variant-numeric:tabular-nums}
+.tbl th{font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--mute);text-align:center;padding:9px 4px;border-bottom:1px solid var(--line)}
+.tbl td{text-align:center;padding:11px 4px;font-size:15px;border-top:1px solid var(--line)}
+.tbl tr:first-child td{border-top:0}
+.tbl th:nth-child(2),.tbl td:nth-child(2){text-align:left;padding-left:6px}
+.tbl td:nth-child(2){font-weight:600;cursor:pointer}
+.tbl td:first-child{color:var(--mute);width:34px;font-weight:600}
+.tbl td:last-child{font-weight:700}
+.tbl tr.cut td{border-top:2px solid var(--mute)}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 12px;margin:0 -16px;padding-left:16px;padding-right:16px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;display:flex;align-items:center;gap:6px;padding:6px 11px;border-radius:999px;border:1px solid var(--line);background:var(--surface);font-size:13px;font-weight:500;color:var(--mute)}
@@ -169,6 +181,7 @@ footer{margin-top:18px;font-size:12px;color:var(--mute);line-height:1.5}
     <div class="seg" role="group" aria-label="View">
       <button id="vDay" aria-pressed="true" type="button">Day</button>
       <button id="vMonth" aria-pressed="false" type="button">Month</button>
+      <button id="vTable" aria-pressed="false" type="button">Tables</button>
     </div>
   </header>
   <div class="search"><input id="q" type="search" placeholder="Search a team" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-label="Search for a team"><div id="sug"></div></div>
@@ -1401,7 +1414,7 @@ var FUT=[
   function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;')}
 
   var chipsEl=document.getElementById('chips'),mainEl=document.getElementById('main');
-  var vDay=document.getElementById('vDay'),vMonth=document.getElementById('vMonth');
+  var vDay=document.getElementById('vDay'),vMonth=document.getElementById('vMonth'),vTable=document.getElementById('vTable');var STD=null;
 
   function drawChips(){
     var any=ORDER.some(function(k){return st.f[k]});
@@ -1494,7 +1507,9 @@ var FUT=[
   function draw(){
     vDay.setAttribute('aria-pressed',st.view==='day');
     vMonth.setAttribute('aria-pressed',st.view==='month');
+    vTable.setAttribute('aria-pressed',st.view==='table');
     if(st.team){chipsEl.style.display='none';drawTeam();return}
+    if(st.view==='table'){chipsEl.style.display='none';drawTable();return}
     chipsEl.style.display='';
     drawChips();
     st.view==='day'?drawDay():drawMonth();
@@ -1542,6 +1557,29 @@ var FUT=[
   sugEl.addEventListener('click',function(e){var b=e.target.closest('[data-team]');if(b)pickTeam(b.getAttribute('data-team'))});
   document.addEventListener('click',function(e){if(!e.target.closest('.search'))sugEl.innerHTML=''});
   mainEl.addEventListener('click',function(e){if(e.target.closest('#tclr'))clearTeam()});
+
+  // League tables
+  st.tl='PL';
+  function drawTable(){
+    var h='<div class="ttabs" role="group" aria-label="League">'+ORDER.map(function(k){return '<button class="chip" type="button" data-lg="'+k+'" data-tl="'+k+'" aria-pressed="'+(st.tl===k)+'"><i></i>'+LG[k]+'</button>'}).join('')+'</div>';
+    var rows=STD&&STD.t&&STD.t[st.tl];
+    if(!rows){mainEl.innerHTML=h+'<div class="list"><div class="empty-msg">Tables are not loaded yet.</div></div>';return}
+    h+='<table class="tbl"><thead><tr><th>#</th><th>Team</th><th>P</th><th>W</th><th>D</th><th>L</th><th>Pts</th></tr></thead><tbody>';
+    rows.forEach(function(r){
+      var cut=st.tl==='CL'&&(r[0]===9||r[0]===25);
+      h+='<tr'+(cut?' class="cut"':'')+'><td>'+r[0]+'</td><td data-team="'+esc(r[1])+'">'+esc(r[1])+'</td><td>'+(r[2]+r[3]+r[4])+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td>'+r[4]+'</td><td>'+r[5]+'</td></tr>';
+    });
+    h+='</tbody></table>';
+    if(st.tl==='CL')h+='<div class="note" style="margin-top:12px"><b>Champions League:</b> the top 8 go straight to the round of 16. Places 9–24 play the knockout play-offs. Places 25–36 are out. Tap a team to see its schedule.</div>';
+    else h+='<div class="note" style="margin-top:12px">Tap a team to see its schedule. Tables come from the data feed and can trail the latest results by a few hours.'+(STD.updated?' Updated '+new Date(STD.updated).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT.':'')+'</div>';
+    mainEl.innerHTML=h;
+  }
+  function loadStd(){fetch('standings.json?'+Date.now(),{cache:'no-store'}).then(function(r){return r.ok?r.json():null}).then(function(v){if(v&&v.t){STD=v;if(st.view==='table')draw()}}).catch(function(){})}
+  vTable.onclick=function(){st.team=null;qEl.value='';st.view='table';draw()};
+  mainEl.addEventListener('click',function(e){
+    var t=e.target.closest('[data-tl]');if(t){st.tl=t.getAttribute('data-tl');draw();return}
+    var c=e.target.closest('td[data-team]');if(c){st.view='day';pickTeam(c.getAttribute('data-team'))}
+  });
   vDay.onclick=function(){st.team=null;qEl.value='';st.view='day';draw()};
   vMonth.onclick=function(){st.team=null;qEl.value='';st.view='month';var p=st.sel.split('-');st.y=+p[0];st.m=+p[1];draw()};
   chipsEl.onclick=function(e){
@@ -1617,7 +1655,7 @@ var FUT=[
       var f=document.getElementById('upd');if(f&&v.updated)f.textContent='Scores updated '+new Date(v.updated).toLocaleString('en-US',{timeZone:'America/Chicago',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' CT.';
     }).catch(function(){});
   }
-  loadRes();setInterval(loadRes,600000);
+  loadRes();setInterval(loadRes,600000);loadStd();setInterval(loadStd,600000);
 })();
 </script>
 </body>
