@@ -1506,7 +1506,7 @@ var FUT=[
     var cd=ev.filter(function(e){return e.t==='y'||e.t==='r'||e.t==='yr'});
     if(cd.length)h+='<div class="sec"><h3>Cards</h3>'+evRows(cd,function(e){return '<div class="ev '+(e.s==='a'?'a':'')+'"><span class="mi">'+esc(e.m)+"'</span><span class=\"who\"><i class=\"card "+e.t+"\"></i>"+esc(pn(e.p))+(e.t==='yr'?' (second yellow)':'')+'</span></div>'})+'</div>';
     var rows='';
-    if(d.p)rows+=if(d.p&&d.p[0]+d.p[1])srow('Possession',d.p[0],d.p[1],true);
+    if(d.p&&d.p[0]+d.p[1])rows+=srow('Possession',d.p[0],d.p[1],true);
     if(d.sh)rows+=srow('Shots',d.sh[0],d.sh[1]);
     if(d.sot)rows+=srow('Shots on target',d.sot[0],d.sot[1]);
     if(d.co)rows+=srow('Corners',d.co[0],d.co[1]);
